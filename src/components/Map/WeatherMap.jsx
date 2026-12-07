@@ -6,6 +6,27 @@ import { getWeatherEmoji } from '../../services/cwaApi';
 import { getAqiMeta, AQI_LEVELS } from '../../services/aqiService';
 import { Wind, Info } from 'lucide-react';
 
+// HTML 跳脫與數值消毒輔助函式（防禦 Leaflet L.divIcon 潛在 DOM XSS）
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeTemp(value) {
+  const str = String(value ?? '').trim();
+  return /^-?\d+(\.\d+)?$/.test(str) ? str : '--';
+}
+
+function sanitizeAqi(value) {
+  if (value === undefined || value === null) return '--';
+  const num = Number(value);
+  return Number.isFinite(num) && num >= 0 && num <= 999 ? String(Math.round(num)) : '--';
+}
+
 // 地圖視角平移輔助元件
 function MapController({ selectedLocation }) {
   const map = useMap();
@@ -52,15 +73,18 @@ export default function WeatherMap({
 
   // 自訂即時天氣標記
   const createWeatherIcon = (loc, weatherInfo, isSelected) => {
-    const emoji = getWeatherEmoji(weatherInfo?.weather);
-    const tempText = weatherInfo ? `${weatherInfo.minT}~${weatherInfo.maxT}°` : '--°';
+    const emoji = escapeHtml(getWeatherEmoji(weatherInfo?.weather));
+    const safeCity = escapeHtml(loc.name.replace('臺', '台'));
+    const tempText = weatherInfo
+      ? `${sanitizeTemp(weatherInfo.minT)}~${sanitizeTemp(weatherInfo.maxT)}°`
+      : '--°';
 
     return L.divIcon({
       className: 'custom-weather-icon-container',
       html: `
         <div class="weather-marker-badge ${isSelected ? 'selected' : ''}">
           <span style="font-size: 15px;">${emoji}</span>
-          <span class="marker-city">${loc.name.replace('臺', '台')}</span>
+          <span class="marker-city">${safeCity}</span>
           <span class="marker-temp">${tempText}</span>
         </div>
       `,
@@ -73,16 +97,20 @@ export default function WeatherMap({
   const createAqiIcon = (loc, aqiInfo, isSelected) => {
     const aqiVal = aqiInfo?.aqi;
     const meta = getAqiMeta(aqiVal);
-    const displayVal = aqiVal !== undefined && aqiVal !== null ? aqiVal : '--';
+    const safeCity = escapeHtml(loc.name.replace('臺', '台'));
+    const displayVal = sanitizeAqi(aqiVal);
+    const safeColor = escapeHtml(meta.color);
+    const safeTextColor = escapeHtml(meta.textColor);
+    const safeStatus = escapeHtml(meta.status);
 
     return L.divIcon({
       className: 'custom-weather-icon-container',
       html: `
-        <div class="aqi-marker-badge ${isSelected ? 'selected' : ''}" style="border-left: 4px solid ${meta.color};">
-          <span class="marker-city">${loc.name.replace('臺', '台')}</span>
-          <span class="marker-aqi-num" style="color: ${meta.color}; font-weight: 800;">${displayVal}</span>
-          <span class="marker-aqi-pill" style="background-color: ${meta.color}; color: ${meta.textColor};">
-            ${meta.status}
+        <div class="aqi-marker-badge ${isSelected ? 'selected' : ''}" style="border-left: 4px solid ${safeColor};">
+          <span class="marker-city">${safeCity}</span>
+          <span class="marker-aqi-num" style="color: ${safeColor}; font-weight: 800;">${displayVal}</span>
+          <span class="marker-aqi-pill" style="background-color: ${safeColor}; color: ${safeTextColor};">
+            ${safeStatus}
           </span>
         </div>
       `,

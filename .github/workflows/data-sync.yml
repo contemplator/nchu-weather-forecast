@@ -2,8 +2,8 @@ name: Hourly Weather & AQI Sync
 
 on:
   schedule:
-    # 每小時第 0 分鐘自動執行一次 (UTC 基準)
-    - cron: '0 * * * *'
+    # 每小時第 23 分鐘自動執行一次 (UTC 基準，避開整點 0 分全球排程尖峰延遲與丟棄)
+    - cron: '23 * * * *'
   workflow_dispatch: # 支援在 GitHub 網頁手動點擊「Run workflow」立即觸發
   push:
     paths:

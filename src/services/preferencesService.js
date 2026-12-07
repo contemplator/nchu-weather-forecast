@@ -4,16 +4,33 @@ const STORAGE_KEY_DEVICE_ID = 'nchu_weather_device_id';
 const STORAGE_KEY_FAVORITES = 'nchu_weather_favorites';
 const STORAGE_KEY_BASEMAP = 'nchu_weather_basemap';
 
+const DEVICE_ID_PATTERN = /^DEV-[A-Z0-9]{6,16}$/;
+
+/**
+ * 驗證裝置同步碼格式是否符合白名單規格
+ */
+export function isValidDeviceId(value) {
+  return typeof value === 'string' && DEVICE_ID_PATTERN.test(value.trim().toUpperCase());
+}
+
+/**
+ * 使用密碼學安全亂數 (CSPRNG) 產生高熵同步碼
+ */
+function generateSecureRandomCode(length = 12) {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+}
+
 /**
  * 取得或建立本機的唯一裝置識別碼 (同步碼)
  */
 export function getOrCreateDeviceId() {
   try {
     let deviceId = localStorage.getItem(STORAGE_KEY_DEVICE_ID);
-    if (!deviceId) {
-      // 產生一個簡短好記的 8 碼同步 ID
-      const randomStr = Math.random().toString(36).substring(2, 10).toUpperCase();
-      deviceId = `DEV-${randomStr}`;
+    if (!deviceId || !isValidDeviceId(deviceId)) {
+      deviceId = `DEV-${generateSecureRandomCode(12)}`;
       localStorage.setItem(STORAGE_KEY_DEVICE_ID, deviceId);
     }
     return deviceId;
@@ -26,8 +43,12 @@ export function getOrCreateDeviceId() {
  * 手動設定/切換同步碼 (支援跨瀏覽器、跨裝置同步)
  */
 export function setDeviceId(newDeviceId) {
+  const normalized = String(newDeviceId ?? '').trim().toUpperCase();
+  if (!isValidDeviceId(normalized)) {
+    throw new Error('同步碼格式無效，請輸入 DEV- 開頭之 6~16 碼英數字。');
+  }
   try {
-    localStorage.setItem(STORAGE_KEY_DEVICE_ID, newDeviceId.trim());
+    localStorage.setItem(STORAGE_KEY_DEVICE_ID, normalized);
   } catch (e) {
     console.error('儲存裝置 ID 失敗:', e);
   }

@@ -1,8 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 
-const CWA_BASE_URL = 'https://opendata.cwa.gov.tw/api/v1/rest/datastore';
-const DEFAULT_DATASET = 'F-C0032-001';
-
 /**
  * 根據天氣現象文字回傳對應的圖示 Emoji
  */
@@ -16,100 +13,43 @@ export function getWeatherEmoji(weatherText = '') {
 }
 
 /**
- * 解析中央氣象署原始 location 陣列
- */
-function parseCwaWeatherRecords(locations) {
-  return locations.map(loc => {
-    const locationName = loc.locationName;
-    const elements = {};
-
-    loc.weatherElement.forEach(elem => {
-      elements[elem.elementName] = elem.time;
-    });
-
-    const currentWx = elements.Wx?.[0]?.parameter?.parameterName || '晴時多雲';
-    const currentPoP = elements.PoP?.[0]?.parameter?.parameterName || '0';
-    const currentMinT = elements.MinT?.[0]?.parameter?.parameterName || '--';
-    const currentMaxT = elements.MaxT?.[0]?.parameter?.parameterName || '--';
-    const currentCI = elements.CI?.[0]?.parameter?.parameterName || '舒適';
-
-    const forecasts = (elements.Wx || []).map((t, idx) => ({
-      startTime: t.startTime,
-      endTime: t.endTime,
-      weather: t.parameter?.parameterName,
-      pop: elements.PoP?.[idx]?.parameter?.parameterName || '0',
-      minT: elements.MinT?.[idx]?.parameter?.parameterName || '--',
-      maxT: elements.MaxT?.[idx]?.parameter?.parameterName || '--',
-      comfort: elements.CI?.[idx]?.parameter?.parameterName || ''
-    }));
-
-    return {
-      locationName,
-      weather: currentWx,
-      pop: currentPoP,
-      minT: currentMinT,
-      maxT: currentMaxT,
-      comfort: currentCI,
-      forecasts,
-      source: 'cwa_direct'
-    };
-  });
-}
-
-/**
- * 從中央氣象署 API 直取天氣預報 (備援回退機制)
- */
-export async function fetchWeatherFromCwaDirect() {
-  const apiKey = import.meta.env.VITE_CWA_API_KEY;
-  if (!apiKey) {
-    throw new Error('未偵測到 VITE_CWA_API_KEY，且資料庫暫無快取。');
-  }
-
-  const url = `${CWA_BASE_URL}/${DEFAULT_DATASET}?Authorization=${apiKey}`;
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`CWA API 請求失敗: HTTP ${response.status}`);
-  }
-
-  const data = await response.json();
-  if (!data.success || !data.records?.location) {
-    throw new Error(data.message || '無法解析氣象署回傳格式');
-  }
-
-  return parseCwaWeatherRecords(data.records.location);
-}
-
-/**
  * 取得全台最新天氣預報
- * 策略：優先讀取 Supabase 雲端快取 (latest_weather 檢視表)，若失敗或無資料則自動回退至氣象署 API
+ * 安全策略：前端僅讀取 Supabase 雲端快取 (latest_weather 檢視表)，
+ * 不在瀏覽器端持有或直連 CWA API 金鑰。
  */
 export async function fetchTaiwanWeather() {
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('latest_weather')
-        .select('*');
-
-      if (!error && data && data.length > 0) {
-        return data.map(row => ({
-          locationName: row.location_name,
-          weather: row.weather,
-          pop: row.pop,
-          minT: row.min_t,
-          maxT: row.max_t,
-          comfort: row.comfort,
-          forecasts: row.forecasts || [],
-          recordedAt: row.recorded_at,
-          source: 'database'
-        }));
-      }
-    } catch (err) {
-      console.warn('Supabase 天氣快取讀取異常，嘗試回退至 CWA 直取:', err);
-    }
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('天氣資料服務尚未完成連線設定，請稍後再試。');
   }
 
-  // 降級退回前端直連氣象署 API
-  return await fetchWeatherFromCwaDirect();
+  try {
+    const { data, error } = await supabase
+      .from('latest_weather')
+      .select('*');
+
+    if (error) {
+      throw new Error('無法取得最新天氣快取資料，請稍後再試。');
+    }
+
+    if (!data || data.length === 0) {
+      throw new Error('目前尚無最新天氣快取資料，請等待排程同步完成。');
+    }
+
+    return data.map(row => ({
+      locationName: row.location_name,
+      weather: row.weather,
+      pop: row.pop,
+      minT: row.min_t,
+      maxT: row.max_t,
+      comfort: row.comfort,
+      forecasts: row.forecasts || [],
+      recordedAt: row.recorded_at,
+      source: 'database'
+    }));
+  } catch (err) {
+    console.warn('Supabase 天氣快取讀取異常:', err);
+    throw new Error('天氣資料載入失敗，請稍後再試。');
+  }
 }
 
 /**

@@ -1,7 +1,6 @@
-// 轉發並保持相容性，所有呼叫 cwaApi 的地方皆可無縫享用資料庫快取與回退機制
+// 轉發並保持相容性，前端統一透過 Supabase 資料庫快取取得天氣與 AQI 資料
 export { 
   getWeatherEmoji, 
   fetchTaiwanWeather, 
-  fetchTaiwanAqi, 
-  fetchWeatherFromCwaDirect 
+  fetchTaiwanAqi
 } from './dataService';

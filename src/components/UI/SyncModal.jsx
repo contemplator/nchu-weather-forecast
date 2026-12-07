@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Cloud, X, Copy, Check, Smartphone, ArrowRight, RefreshCw } from 'lucide-react';
+import { isValidDeviceId } from '../../services/preferencesService';
 
 export default function SyncModal({ 
   isOpen, 
@@ -9,6 +10,7 @@ export default function SyncModal({
   isCloudConnected 
 }) {
   const [inputCode, setInputCode] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
   const [copied, setCopied] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -22,9 +24,15 @@ export default function SyncModal({
 
   const handleApplyCode = async (e) => {
     e.preventDefault();
-    if (!inputCode.trim()) return;
+    const normalized = inputCode.trim().toUpperCase();
+    if (!normalized) return;
+    if (!isValidDeviceId(normalized)) {
+      setErrorMsg('格式無效：請輸入 DEV- 開頭並接 6～16 碼大寫英數字（例如 DEV-X9B2C4A8）。');
+      return;
+    }
+    setErrorMsg('');
     setIsLoading(true);
-    await onSwitchDevice(inputCode.trim().toUpperCase());
+    await onSwitchDevice(normalized);
     setIsLoading(false);
     setInputCode('');
     onClose();
@@ -72,9 +80,13 @@ export default function SyncModal({
             <div className="input-with-btn">
               <input
                 type="text"
-                placeholder="例如：DEV-X9B2C4"
+                placeholder="例如：DEV-X9B2C4A8"
+                maxLength={20}
                 value={inputCode}
-                onChange={(e) => setInputCode(e.target.value)}
+                onChange={(e) => {
+                  setInputCode(e.target.value);
+                  if (errorMsg) setErrorMsg('');
+                }}
                 className="sync-text-input"
               />
               <button
@@ -86,6 +98,11 @@ export default function SyncModal({
                 <span>載入</span>
               </button>
             </div>
+            {errorMsg && (
+              <p className="sync-hint" style={{ color: '#dc2626', marginTop: '6px' }}>
+                {errorMsg}
+              </p>
+            )}
           </form>
         </div>
       </div>

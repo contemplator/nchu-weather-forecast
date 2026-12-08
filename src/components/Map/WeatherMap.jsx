@@ -83,7 +83,7 @@ export default function WeatherMap({
       className: 'custom-weather-icon-container',
       html: `
         <div class="weather-marker-badge ${isSelected ? 'selected' : ''}">
-          <span style="font-size: 15px;">${emoji}</span>
+          <span class="marker-emoji">${emoji}</span>
           <span class="marker-city">${safeCity}</span>
           <span class="marker-temp">${tempText}</span>
         </div>
@@ -99,19 +99,16 @@ export default function WeatherMap({
     const meta = getAqiMeta(aqiVal);
     const safeCity = escapeHtml(loc.name.replace('臺', '台'));
     const displayVal = sanitizeAqi(aqiVal);
-    const safeColor = escapeHtml(meta.color);
-    const safeTextColor = escapeHtml(meta.textColor);
+    const safeLevelClass = escapeHtml(meta.levelClass || 'aqi-level-unknown');
     const safeStatus = escapeHtml(meta.status);
 
     return L.divIcon({
       className: 'custom-weather-icon-container',
       html: `
-        <div class="aqi-marker-badge ${isSelected ? 'selected' : ''}" style="border-left: 4px solid ${safeColor};">
+        <div class="aqi-marker-badge ${safeLevelClass} ${isSelected ? 'selected' : ''}">
           <span class="marker-city">${safeCity}</span>
-          <span class="marker-aqi-num" style="color: ${safeColor}; font-weight: 800;">${displayVal}</span>
-          <span class="marker-aqi-pill" style="background-color: ${safeColor}; color: ${safeTextColor};">
-            ${safeStatus}
-          </span>
+          <span class="marker-aqi-num">${displayVal}</span>
+          <span class="marker-aqi-pill">${safeStatus}</span>
         </div>
       `,
       iconSize: [146, 36],

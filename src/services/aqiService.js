@@ -6,6 +6,7 @@ export const AQI_LEVELS = [
     min: 0,
     max: 50,
     status: '良好',
+    levelClass: 'aqi-level-good',
     color: '#10b981', // 翡翠綠
     textColor: '#ffffff',
     borderColor: '#059669',
@@ -16,6 +17,7 @@ export const AQI_LEVELS = [
     min: 51,
     max: 100,
     status: '普通',
+    levelClass: 'aqi-level-moderate',
     color: '#eab308', // 暖黃
     textColor: '#1f2937',
     borderColor: '#ca8a04',
@@ -26,6 +28,7 @@ export const AQI_LEVELS = [
     min: 101,
     max: 150,
     status: '對敏感族群不健康',
+    levelClass: 'aqi-level-sensitive',
     color: '#f97316', // 活力橘
     textColor: '#ffffff',
     borderColor: '#ea580c',
@@ -36,6 +39,7 @@ export const AQI_LEVELS = [
     min: 151,
     max: 200,
     status: '對所有族群不健康',
+    levelClass: 'aqi-level-unhealthy',
     color: '#ef4444', // 鮮紅
     textColor: '#ffffff',
     borderColor: '#dc2626',
@@ -46,6 +50,7 @@ export const AQI_LEVELS = [
     min: 201,
     max: 300,
     status: '非常不健康',
+    levelClass: 'aqi-level-very-unhealthy',
     color: '#8b5cf6', // 警戒紫
     textColor: '#ffffff',
     borderColor: '#7c3aed',
@@ -56,6 +61,7 @@ export const AQI_LEVELS = [
     min: 301,
     max: 999,
     status: '危害',
+    levelClass: 'aqi-level-hazardous',
     color: '#831843', // 褐紅
     textColor: '#ffffff',
     borderColor: '#701a75',
@@ -71,6 +77,7 @@ export function getAqiMeta(aqiVal) {
   if (isNaN(aqi)) {
     return {
       status: '無資料',
+      levelClass: 'aqi-level-unknown',
       color: '#94a3b8',
       textColor: '#ffffff',
       borderColor: '#64748b',

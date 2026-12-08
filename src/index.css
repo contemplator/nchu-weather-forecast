@@ -739,8 +739,13 @@ body {
   outline: 2px solid #2563eb;
 }
 
+.marker-emoji {
+  font-size: 15px;
+}
+
 .marker-aqi-num {
   font-size: 13px;
+  font-weight: 800;
   letter-spacing: -0.2px;
 }
 
@@ -752,6 +757,35 @@ body {
   display: inline-block;
   letter-spacing: 0.2px;
 }
+
+/* AQI 等級語意化配色（取代 L.divIcon inline style 以符合嚴格 CSP style-src 'self'） */
+.aqi-marker-badge.aqi-level-good { border-left: 4px solid #10b981; }
+.aqi-level-good .marker-aqi-num { color: #10b981; }
+.aqi-level-good .marker-aqi-pill { background-color: #10b981; color: #ffffff; }
+
+.aqi-marker-badge.aqi-level-moderate { border-left: 4px solid #eab308; }
+.aqi-level-moderate .marker-aqi-num { color: #eab308; }
+.aqi-level-moderate .marker-aqi-pill { background-color: #eab308; color: #1f2937; }
+
+.aqi-marker-badge.aqi-level-sensitive { border-left: 4px solid #f97316; }
+.aqi-level-sensitive .marker-aqi-num { color: #f97316; }
+.aqi-level-sensitive .marker-aqi-pill { background-color: #f97316; color: #ffffff; }
+
+.aqi-marker-badge.aqi-level-unhealthy { border-left: 4px solid #ef4444; }
+.aqi-level-unhealthy .marker-aqi-num { color: #ef4444; }
+.aqi-level-unhealthy .marker-aqi-pill { background-color: #ef4444; color: #ffffff; }
+
+.aqi-marker-badge.aqi-level-very-unhealthy { border-left: 4px solid #8b5cf6; }
+.aqi-level-very-unhealthy .marker-aqi-num { color: #8b5cf6; }
+.aqi-level-very-unhealthy .marker-aqi-pill { background-color: #8b5cf6; color: #ffffff; }
+
+.aqi-marker-badge.aqi-level-hazardous { border-left: 4px solid #831843; }
+.aqi-level-hazardous .marker-aqi-num { color: #831843; }
+.aqi-level-hazardous .marker-aqi-pill { background-color: #831843; color: #ffffff; }
+
+.aqi-marker-badge.aqi-level-unknown { border-left: 4px solid #94a3b8; }
+.aqi-level-unknown .marker-aqi-num { color: #94a3b8; }
+.aqi-level-unknown .marker-aqi-pill { background-color: #94a3b8; color: #ffffff; }
 
 /* ================= Weather Drawer ================= */
 .drawer-overlay {
